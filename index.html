@@ -55,15 +55,89 @@
   @media (max-width: 480px) {
     pre { font-size: 0.5rem; }
   }
+  .login-wrap {
+    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;
+  }
+  .login-box {
+    background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px;
+    width: 100%; max-width: 340px; text-align: center;
+  }
+  .login-box h1 { font-size: 1.2rem; color: white; margin-bottom: 4px; }
+  .login-box p { font-size: 0.75rem; color: #64748b; margin-bottom: 24px; }
+  .login-input {
+    width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #334155;
+    background: #0f172a; color: #e2e8f0; font-size: 1rem; outline: none;
+    -webkit-appearance: none;
+  }
+  .login-input:focus { border-color: #2563eb; }
+  .login-btn {
+    width: 100%; padding: 12px; border-radius: 10px; border: none; background: #2563eb;
+    color: white; font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-top: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .login-btn:active { background: #1d4ed8; }
+  .login-err { color: #f87171; font-size: 0.75rem; margin-top: 10px; }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script>
-const { useState } = React;
+const { useState, useEffect } = React;
 const h = React.createElement;
 
-/* ââ Data ââ */
+/* ── Auth Gate ── */
+
+var PASS_HASH = "c29277f55fb31aeb8d4026132e53513a1fb755e5d9c13bf21405b72b9570373f";
+
+async function sha256(str) {
+  var buf = new TextEncoder().encode(str);
+  var hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map(function(b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+function LoginScreen({ onAuth }) {
+  var ref = useState(""), pw = ref[0], setPw = ref[1];
+  var ref2 = useState(""), err = ref2[0], setErr = ref2[1];
+  var ref3 = useState(false), loading = ref3[0], setLoading = ref3[1];
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    setErr("");
+    sha256(pw).then(function(hash) {
+      if (hash === PASS_HASH) {
+        try { localStorage.setItem("oc_auth", "1"); } catch(x) {}
+        onAuth();
+      } else {
+        setErr("Wrong password");
+        setLoading(false);
+      }
+    });
+  }
+
+  return h("div", { className: "login-wrap" },
+    h("form", { className: "login-box", onSubmit: handleSubmit, autoComplete: "on" },
+      h("h1", null, "Mission Control"),
+      h("p", null, "Enter password to continue"),
+      h("input", {
+        type: "hidden", name: "username", autoComplete: "username",
+        value: "openclaw", readOnly: true
+      }),
+      h("input", {
+        className: "login-input", type: "password", name: "password",
+        autoComplete: "current-password", placeholder: "Password",
+        value: pw, onChange: function(e) { setPw(e.target.value); },
+        autoFocus: true
+      }),
+      h("button", { className: "login-btn", type: "submit", disabled: loading },
+        loading ? "..." : "Unlock"
+      ),
+      err ? h("div", { className: "login-err" }, err) : null
+    )
+  );
+}
+
+/* ── Data ── */
 
 const phases = [
   { name: "LangGraph Migration (v4.0)", status: "done", pct: 95 },
@@ -167,7 +241,7 @@ const storyPages = [
   { t: "The Numbers", b: "Some numbers that tell the story:\n\n\u2022 269 automated tests \u2014 all passing\n\u2022 22 major decisions documented\n\u2022 13 lessons learned\n\u2022 9 corrections caught and fixed\n\u2022 4 AI helpers, now mostly self-coordinating\n\u2022 3 documents that are the \u201Csource of truth\u201D\n\u2022 2 architects who merged their ideas\n\u2022 1 system learning to run itself\n\nAll in about 3 days." },
 ];
 
-/* ââ Tiny SVG Bar Chart ââ */
+/* ── Tiny SVG Bar Chart ── */
 
 function BarChart({ data, width, height }) {
   const maxV = Math.max(...data.map(function(d) { return d.v; }));
@@ -189,7 +263,7 @@ function BarChart({ data, width, height }) {
   );
 }
 
-/* ââ Shared Components ââ */
+/* ── Shared Components ── */
 
 function Badge({ type }) {
   return h("span", { className: "badge badge-" + type }, type);
@@ -218,7 +292,7 @@ function Tabs({ tabs, active, onChange }) {
   );
 }
 
-/* ââ Overview Tab ââ */
+/* ── Overview Tab ── */
 
 function OverviewTab() {
   var pct = Math.round(phases.reduce(function(s, p) { return s + p.pct; }, 0) / phases.length);
@@ -284,7 +358,7 @@ function OverviewTab() {
   );
 }
 
-/* ââ Gaps Tab ââ */
+/* ── Gaps Tab ── */
 
 function GapsTab() {
   var ref = useState("all"), filter = ref[0], setFilter = ref[1];
@@ -311,7 +385,7 @@ function GapsTab() {
   );
 }
 
-/* ââ Architecture Tab ââ */
+/* ── Architecture Tab ── */
 
 function ArchTab() {
   var arch = "            STEVEN (Operator)\n          Telegram / Terminal CLI\n                   |\n        +----------+----------+\n        |                     |\n   +----v-----+        +-----v------+\n   |   ZORA   |        | SUPERTHINK |\n   |  Sonnet  |        |   Opus     |\n   +----+-----+        +-----+------+\n        |                     |\n   +----v---------------------v----+\n   |       MODE MANAGER (Router)   |\n   +----+-------------------+------+\n        |                   |\n   +----v------+     +------v------+\n   |  NORMAL   |     | SUPERTHINK  |\n   |  PIPELINE |     |  PIPELINE   |\n   +----+------+     +------+------+\n        |                   |\n   +----v-------------------v------+\n   |     ORCHESTRATOR CORE         |\n   | Policy | Prompts | UFSH Loops |\n   | QPT Engine | Safety Controls  |\n   +----+--------------------------+\n        |\n   +----v--------------------------+\n   |        AGENT LAYER            |\n   | ZORA | ARGO | SCOUT | SAGE   |\n   | Alias Resolver | Adapter      |\n   | Auth Health Check (G1)        |\n   +----+--------------------------+\n        |\n   +----v--------------------------+\n   |    TELEMETRY + STORAGE        |\n   | SQLite | OTel | LangSmith    |\n   | DocOps Packs | Canary Auto   |\n   +-------------------------------+\n\n   +-------------------------------+\n   |     AUTOMATION LAYER          |\n   | Daily: Auth->Cost->Hygiene   |\n   |   ->Canary->Phase E/F Auto   |\n   +-------------------------------+";
@@ -324,7 +398,7 @@ function ArchTab() {
   );
 }
 
-/* ââ Story Tab ââ */
+/* ── Story Tab ── */
 
 function StoryTab() {
   var ref = useState(0), pg = ref[0], setPg = ref[1];
@@ -348,7 +422,7 @@ function StoryTab() {
   );
 }
 
-/* ââ Log Tab ââ */
+/* ── Log Tab ── */
 
 function LogTab() {
   return h("div", null,
@@ -362,7 +436,7 @@ function LogTab() {
   );
 }
 
-/* ââ Decisions Tab ââ */
+/* ── Decisions Tab ── */
 
 function DecTab() {
   return h("div", { style: { display: "flex", flexDirection: "column", gap: 7 } },
@@ -380,7 +454,7 @@ function DecTab() {
   );
 }
 
-/* ââ App ââ */
+/* ── App ── */
 
 var TABS = [
   { id: "ov", label: "Overview", icon: "\ud83d\udcca" },
@@ -391,7 +465,7 @@ var TABS = [
   { id: "dec", label: "Decisions", icon: "\ud83d\udd11" },
 ];
 
-function App() {
+function Dashboard() {
   var ref = useState("ov"), tab = ref[0], setTab = ref[1];
   return h("div", { style: { minHeight: "100vh", padding: 12, paddingBottom: 40 } },
     h("div", { style: { maxWidth: 600, margin: "0 auto" } },
@@ -406,6 +480,14 @@ function App() {
       tab === "dec" && h(DecTab)
     )
   );
+}
+
+function App() {
+  var authed = false;
+  try { authed = localStorage.getItem("oc_auth") === "1"; } catch(x) {}
+  var ref = useState(authed), ok = ref[0], setOk = ref[1];
+  if (!ok) return h(LoginScreen, { onAuth: function() { setOk(true); } });
+  return h(Dashboard);
 }
 
 ReactDOM.render(h(App), document.getElementById("root"));
