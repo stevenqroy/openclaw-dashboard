@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>OpenClaw Mission Control</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; }
+  body {
+    background: #0f172a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+  }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+  .badge { font-size: 0.6rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+  .badge-done { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+  .badge-live { background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+  .badge-partial { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .badge-critical { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .badge-important { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .badge-minor { background: rgba(107,114,128,0.2); color: #9ca3af; border: 1px solid rgba(107,114,128,0.3); }
+  .progress-track { background: #334155; border-radius: 999px; height: 7px; overflow: hidden; width: 100%; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+  .tab-bar {
+    display: flex; gap: 3px; background: #0f172a; border-radius: 12px; padding: 3px;
+    margin-bottom: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    padding: 7px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 500;
+    white-space: nowrap; border: none; cursor: pointer; background: transparent; color: #94a3b8;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-btn.active { background: #2563eb; color: white; }
+  .filter-btn {
+    font-size: 0.65rem; padding: 4px 10px; border-radius: 8px; border: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .filter-btn.active { background: #2563eb; color: white; }
+  .filter-btn:not(.active) { background: #1e293b; color: #94a3b8; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; border: none; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .dot.on { background: #3b82f6; }
+  .dot.off { background: #475569; }
+  .nbtn {
+    padding: 8px 14px; border-radius: 8px; font-size: 0.78rem; background: #1e293b;
+    color: #cbd5e1; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .nbtn:disabled { opacity: 0.3; cursor: default; }
+  pre { font-size: 0.58rem; line-height: 1.55; overflow-x: auto; -webkit-overflow-scrolling: touch; color: #cbd5e1; }
+  @media (max-width: 480px) {
+    pre { font-size: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { useState } = React;
+const h = React.createElement;
+
+/* ââ Data ââ */
+
+const phases = [
+  { name: "LangGraph Migration (v4.0)", status: "done", pct: 95 },
+  { name: "Phase A: Category Policy", status: "done", pct: 100 },
+  { name: "Phase B: Prompt Experiments", status: "done", pct: 100 },
+  { name: "Phase C: Visualization", status: "done", pct: 90 },
+  { name: "Phase D: Superthink", status: "done", pct: 100 },
+  { name: "Phase E: Integration", status: "live", pct: 85 },
+  { name: "Phase F: Promotion", status: "partial", pct: 40 },
+  { name: "Governance (\u00a716)", status: "partial", pct: 65 },
+  { name: "DocOps/Memory (\u00a717)", status: "partial", pct: 60 },
+];
+
+const gateData = [
+  { name: "Pipeline", current: 7, target: 14 },
+  { name: "Council", current: 6, target: 14 },
+];
+
+const testHistory = [
+  { label: "A", v: 195 }, { label: "B", v: 208 }, { label: "C", v: 212 },
+  { label: "D", v: 222 }, { label: "D.1", v: 223 }, { label: "Hard", v: 237 },
+  { label: "E", v: 241 }, { label: "Alias", v: 255 }, { label: "Doc", v: 262 },
+  { label: "G1", v: 269 },
+];
+
+const flags = [
+  { f: "CATEGORY_POLICY", v: true }, { f: "PROMPT_EXPERIMENTS", v: true },
+  { f: "VIS_DASHBOARDS", v: true }, { f: "PROMPT_AUTO_PROMOTE", v: true },
+  { f: "SUPERTHINK", v: true }, { f: "MODE_MANAGER", v: true },
+  { f: "SUPERTHINK_BASELINE_EXCL", v: true }, { f: "SUPERTHINK_INTAKE", v: false },
+  { f: "UFSH_APPLY_LOW_RISK", v: false },
+];
+
+const gaps = [
+  { id: 1, sev: "done", title: "OAuth expiry detection", desc: "RESOLVED \u2014 auth-health-check CLI + daily maint + alert artifacts. 269 tests.", src: "WB-3" },
+  { id: 2, sev: "critical", title: "Live superthink session", desc: "Shadow run done. Phase F requires one live-mode session.", src: "Phase F" },
+  { id: 3, sev: "critical", title: "Prompt auto-promoted", desc: "Experiment accumulating. Not yet triggered.", src: "Phase F" },
+  { id: 4, sev: "important", title: "Conversation quality metrics", desc: "6 metrics defined in \u00a716.5. None collected.", src: "\u00a716.5" },
+  { id: 5, sev: "important", title: "Agent tool permissions", desc: "Documented in KB, not enforced at runtime.", src: "WB-4" },
+  { id: 6, sev: "important", title: "Handoff rework emitters", desc: "Aggregator built, no code emits events.", src: "\u00a717.4" },
+  { id: 7, sev: "important", title: "Metabase SQL templates", desc: "Promised as alt to Grafana. Never built.", src: "\u00a79" },
+  { id: 8, sev: "important", title: "Sigma ambiguity", desc: "Spec says \u03c3=0.20, table implies 0.10. Code uses 0.20.", src: "Phase B" },
+  { id: 9, sev: "important", title: "Backward compat docs", desc: "Legacy run-state paths maintained but undocumented.", src: "WB-5" },
+  { id: 10, sev: "important", title: "Dashboard walkthrough", desc: "Detect\u2192inspect\u2192act\u2192verify workflow not formally walked.", src: "Phase E" },
+  { id: 11, sev: "minor", title: "Weekly KB archival", desc: "~80 historical docs. Archival specified but never scheduled.", src: "\u00a717.5" },
+  { id: 12, sev: "minor", title: "Architect sign-off", desc: "Dual-architect merge happened, no formal approval artifact.", src: "Gov" },
+];
+
+const decisions = [
+  { id: "D1", d: "Feb 28", w: "Sigma default 0.10 for experiment sizing" },
+  { id: "D2", d: "Feb 28", w: "Claude plan chosen as primary (9.3 vs 8.0)" },
+  { id: "D3", d: "Feb 28", w: "Canary gate: 14 runs OR 14 days" },
+  { id: "D4", d: "Mar 1", w: "Scout as default superthink reviewer" },
+  { id: "D5", d: "Mar 1", w: "Token budget 450K (evidence run)" },
+  { id: "D7", d: "Mar 1", w: "Hourly canary with synthetic probe" },
+  { id: "D9", d: "Mar 1", w: "Alias resolver instead of mass rename" },
+  { id: "D10", d: "Mar 1", w: "ANALYZE/PROPOSE/IMPLEMENT/APPLY states" },
+  { id: "D11", d: "Mar 1", w: "Claude = review, Codex = implementation" },
+  { id: "D12", d: "Mar 1", w: "3 canonical docs only" },
+  { id: "D16", d: "Mar 2", w: "Phase F: auto-promote + baseline exclusion on" },
+  { id: "D17", d: "Mar 2", w: "Probe-bin unavail shouldn't degrade canary" },
+  { id: "D18", d: "Mar 2", w: "Low-risk apply auto-gated by canary re-clear" },
+  { id: "D21", d: "Mar 2", w: "Claude checklist confirmed, KB synced" },
+  { id: "D22", d: "Mar 2", w: "15 gaps catalogued, Codex synced docs" },
+];
+
+const log = [
+  { d: "Feb 28 AM", w: "Steven+GPT", e: "Started project. Migration plan v0.1\u2192v4.0." },
+  { d: "Feb 28 AM", w: "Claude", e: "Adversarial audit of plans. Found 11 issues." },
+  { d: "Feb 28 PM", w: "Steven", e: "Dual-architect challenge: Claude vs GPT." },
+  { d: "Feb 28 PM", w: "Both", e: "Claude 9.3/10, GPT 8.0/10. GPT recommended Claude\u2019s." },
+  { d: "Feb 28 PM", w: "Claude", e: "Merged plans into v3.0 spec. 1,480 lines." },
+  { d: "Feb 28 Eve", w: "Codex", e: "Built Phases 0\u20137 + Phases A\u2013D enhancements." },
+  { d: "Feb 28 Late", w: "Claude", e: "Audited all phases. 9 corrections found." },
+  { d: "Mar 1 AM", w: "Codex", e: "Cutover hardening patches applied." },
+  { d: "Mar 1 AM", w: "Steven", e: "First superthink evidence session. 407K tokens." },
+  { d: "Mar 1 PM", w: "Codex", e: "Hourly canary automation + synthetic probe." },
+  { d: "Mar 1 PM", w: "Claude", e: "Agent ID alias resolver implemented." },
+  { d: "Mar 1 PM", w: "Claude", e: "Zora conversation quality analysis. 7 metrics." },
+  { d: "Mar 1 Eve", w: "Steven", e: "Mode-state protocol established." },
+  { d: "Mar 1 Eve", w: "Claude", e: "Doc governance audit. Scored 5.4/10." },
+  { d: "Mar 1 Late", w: "Codex", e: "All doc governance findings fixed." },
+  { d: "Mar 2 AM", w: "Codex", e: "DocOps tooling: context-packs + telemetry. +873 lines." },
+  { d: "Mar 2 AM", w: "Claude", e: "Verified DocOps against 4 review findings." },
+  { d: "Mar 2 AM", w: "Steven", e: "Pipeline canary 4/14\u219214/14. Gate cleared!" },
+  { d: "Mar 2 AM", w: "Codex", e: "Phase F flags on. Probe-bin fix. Autopilot." },
+  { d: "Mar 2 PM", w: "Codex", e: "Dual-workflow canary. Council auto-init." },
+  { d: "Mar 2 PM", w: "Claude", e: "Project checklist: 88% complete." },
+  { d: "Mar 2 Eve", w: "Claude", e: "Deep audit 30+ docs. 15 gaps found." },
+  { d: "Mar 2 Eve", w: "Codex", e: "KB synced: D22, G1\u2013G12, constraints." },
+  { d: "Mar 2 Late", w: "Claude", e: "G1 implemented: auth health check. 269 tests." },
+];
+
+const storyPages = [
+  { t: "Once Upon a Time\u2026", b: "Steven had a problem. He was running a small software company with four AI helpers \u2014 think of them like four employees who each had a special job. Zora was the manager who talked to Steven every day. Argo was the careful reviewer who double-checked everyone\u2019s work. Scout watched the numbers. And Sage did research.\n\nBut here\u2019s the thing: Steven was the one connecting all of them. Every day, he\u2019d pass messages back and forth, make sure everyone was on the same page, and keep track of what was done. It was like being a switchboard operator in the 1950s \u2014 except the calls never stopped." },
+  { t: "The Big Idea", b: "\u201CWhat if,\u201D Steven thought, \u201CI could build a system that connects them automatically?\u201D\n\nSo he brought in two architects \u2014 Claude (that\u2019s me!) and GPT (the other AI). He gave us each the same challenge: design a plan to automate everything.\n\nIt was like asking two contractors to each draw blueprints for the same house, without talking to each other. Then Steven would pick the best parts from both." },
+  { t: "Two Plans Become One", b: "Claude\u2019s plan was more thorough \u2014 like a blueprint that included every electrical outlet and doorknob. GPT\u2019s plan had some clever ideas that Claude missed, like a special \u201Cdeep thinking\u201D mode for really hard problems.\n\nGPT actually recommended using Claude\u2019s plan as the base (very sporting of him). So we merged them together \u2014 Claude\u2019s structure with GPT\u2019s best additions. The result was a 1,500-line master plan." },
+  { t: "Building It", b: "Then came the building. GPT (now called \u201CCodex\u201D in builder mode) did the actual construction \u2014 writing the code, running the tests, fixing the bugs. Claude\u2019s job was quality control \u2014 reviewing every piece before it went live.\n\nThey built it in phases, like building a house:\n\n\u2022 First, the foundation \u2014 making sure tasks go to the right AI\n\u2022 Then, the wiring \u2014 automatic A/B testing of approaches\n\u2022 Next, the windows \u2014 dashboards to see what\u2019s happening\n\u2022 Finally, the \u201Csuper brain\u201D mode \u2014 for really tough problems" },
+  { t: "The Testing Marathon", b: "Before turning anything on, they had to prove it was safe. Imagine testing a new bridge \u2014 you don\u2019t just open it to traffic. You drive one truck across, then two, then ten.\n\nThat\u2019s what the \u201Ccanary\u201D system does. It runs the new system alongside the old one, over and over. If anything goes wrong, it stops automatically. Steven set it to require 14 perfect runs in a row.\n\nThe first time it hit 14/14, a small glitch reset the counter. They fixed the glitch and started again. That\u2019s exactly what the safety system is for." },
+  { t: "Where We Are Now", b: "The construction is about 88% done. Everything is built and running. The testing machine hums along automatically.\n\nWhat\u2019s left is like the final inspection before you move into a new house:\n\n\u2022 Watch the system promote a change on its own for the first time\n\u2022 Run \u201Csuper brain\u201D mode for real (not just practice)\n\u2022 Make sure the AI helpers\u2019 conversations aren\u2019t awkward\n\nThe house is built. We\u2019re waiting for the final walk-through." },
+  { t: "The Numbers", b: "Some numbers that tell the story:\n\n\u2022 269 automated tests \u2014 all passing\n\u2022 22 major decisions documented\n\u2022 13 lessons learned\n\u2022 9 corrections caught and fixed\n\u2022 4 AI helpers, now mostly self-coordinating\n\u2022 3 documents that are the \u201Csource of truth\u201D\n\u2022 2 architects who merged their ideas\n\u2022 1 system learning to run itself\n\nAll in about 3 days." },
+];
+
+/* ââ Tiny SVG Bar Chart ââ */
+
+function BarChart({ data, width, height }) {
+  const maxV = Math.max(...data.map(function(d) { return d.v; }));
+  const barW = Math.floor((width - 20) / data.length) - 4;
+  const chartH = height - 30;
+
+  return h("svg", { width: "100%", viewBox: "0 0 " + width + " " + height, style: { display: "block" } },
+    // bars
+    data.map(function(d, i) {
+      var bh = (d.v / (maxV * 1.08)) * chartH;
+      var x = 20 + i * (barW + 4);
+      var y = chartH - bh;
+      return h("g", { key: i },
+        h("rect", { x: x, y: y, width: barW, height: bh, rx: 3, fill: "#60a5fa" }),
+        h("text", { x: x + barW / 2, y: chartH + 14, textAnchor: "middle", fill: "#94a3b8", fontSize: 9 }, d.label),
+        h("text", { x: x + barW / 2, y: y - 4, textAnchor: "middle", fill: "#94a3b8", fontSize: 8 }, d.v)
+      );
+    })
+  );
+}
+
+/* ââ Shared Components ââ */
+
+function Badge({ type }) {
+  return h("span", { className: "badge badge-" + type }, type);
+}
+
+function Card({ children, style }) {
+  return h("div", { className: "card", style: style }, children);
+}
+
+function PBar({ value, max, color }) {
+  max = max || 100; color = color || "#60a5fa";
+  var pct = Math.min(100, Math.round((value / max) * 100));
+  return h("div", { className: "progress-track" },
+    h("div", { className: "progress-fill", style: { width: pct + "%", backgroundColor: color } })
+  );
+}
+
+function Tabs({ tabs, active, onChange }) {
+  return h("div", { className: "tab-bar" },
+    tabs.map(function(t) {
+      return h("button", {
+        key: t.id, className: "tab-btn" + (active === t.id ? " active" : ""),
+        onClick: function() { onChange(t.id); }
+      }, t.icon + " " + t.label);
+    })
+  );
+}
+
+/* ââ Overview Tab ââ */
+
+function OverviewTab() {
+  var pct = Math.round(phases.reduce(function(s, p) { return s + p.pct; }, 0) / phases.length);
+  var crit = gaps.filter(function(g) { return g.sev === "critical"; }).length;
+  var imp = gaps.filter(function(g) { return g.sev === "important"; }).length;
+
+  return h("div", { style: { display: "flex", flexDirection: "column", gap: 14 } },
+    // stats
+    h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#60a5fa" } }, pct + "%"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Overall")),
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#4ade80" } }, "269"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Tests")),
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#f87171" } }, crit), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Critical")),
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#fbbf24" } }, imp), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Important"))
+    ),
+    // phases
+    h(Card, null,
+      h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "Phase Completion"),
+      h("div", { style: { display: "flex", flexDirection: "column", gap: 8 } },
+        phases.map(function(p) {
+          return h("div", { key: p.name },
+            h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 } },
+              h("span", { style: { fontSize: "0.65rem", color: "#cbd5e1", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 6 } }, p.name),
+              h("div", { style: { display: "flex", alignItems: "center", gap: 5 } },
+                h(Badge, { type: p.status }),
+                h("span", { style: { fontSize: "0.65rem", color: "#94a3b8", width: 26, textAlign: "right" } }, p.pct + "%")
+              )
+            ),
+            h(PBar, { value: p.pct, color: p.pct === 100 ? "#22c55e" : p.pct >= 80 ? "#60a5fa" : "#f59e0b" })
+          );
+        })
+      )
+    ),
+    // gates + flags
+    h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
+      h(Card, null,
+        h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Canary Gates"),
+        gateData.map(function(g) {
+          return h("div", { key: g.name, style: { marginBottom: 8 } },
+            h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.65rem", color: "#94a3b8", marginBottom: 3 } },
+              h("span", null, g.name), h("span", null, g.current + "/" + g.target)
+            ),
+            h(PBar, { value: g.current, max: g.target })
+          );
+        })
+      ),
+      h(Card, null,
+        h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Flags"),
+        h("div", { style: { display: "flex", flexDirection: "column", gap: 4 } },
+          flags.map(function(f) {
+            return h("div", { key: f.f, style: { display: "flex", justifyContent: "space-between" } },
+              h("span", { style: { fontSize: "0.58rem", color: "#94a3b8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 } }, f.f),
+              h("span", { style: { fontSize: "0.58rem", fontFamily: "monospace", color: f.v ? "#4ade80" : "#f87171", marginLeft: 4 } }, f.v ? "ON" : "OFF")
+            );
+          })
+        )
+      )
+    ),
+    // chart
+    h(Card, null,
+      h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Test Growth"),
+      h(BarChart, { data: testHistory, width: 360, height: 160 })
+    )
+  );
+}
+
+/* ââ Gaps Tab ââ */
+
+function GapsTab() {
+  var ref = useState("all"), filter = ref[0], setFilter = ref[1];
+  var filtered = filter === "all" ? gaps : gaps.filter(function(g) { return g.sev === filter; });
+  var sevs = ["all", "done", "critical", "important", "minor"];
+
+  return h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
+    h("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } },
+      sevs.map(function(s) {
+        var c = s === "all" ? gaps.length : gaps.filter(function(g) { return g.sev === s; }).length;
+        return h("button", { key: s, className: "filter-btn" + (filter === s ? " active" : ""), onClick: function() { setFilter(s); } }, s + "(" + c + ")");
+      })
+    ),
+    filtered.map(function(g) {
+      return h(Card, { key: g.id },
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 } },
+          h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#e2e8f0", flex: 1, marginRight: 8 } }, g.title),
+          h(Badge, { type: g.sev })
+        ),
+        h("div", { style: { fontSize: "0.68rem", color: "#94a3b8", marginBottom: 4 } }, g.desc),
+        h("div", { style: { fontSize: "0.6rem", color: "#64748b" } }, "Source: " + g.src)
+      );
+    })
+  );
+}
+
+/* ââ Architecture Tab ââ */
+
+function ArchTab() {
+  var arch = "            STEVEN (Operator)\n          Telegram / Terminal CLI\n                   |\n        +----------+----------+\n        |                     |\n   +----v-----+        +-----v------+\n   |   ZORA   |        | SUPERTHINK |\n   |  Sonnet  |        |   Opus     |\n   +----+-----+        +-----+------+\n        |                     |\n   +----v---------------------v----+\n   |       MODE MANAGER (Router)   |\n   +----+-------------------+------+\n        |                   |\n   +----v------+     +------v------+\n   |  NORMAL   |     | SUPERTHINK  |\n   |  PIPELINE |     |  PIPELINE   |\n   +----+------+     +------+------+\n        |                   |\n   +----v-------------------v------+\n   |     ORCHESTRATOR CORE         |\n   | Policy | Prompts | UFSH Loops |\n   | QPT Engine | Safety Controls  |\n   +----+--------------------------+\n        |\n   +----v--------------------------+\n   |        AGENT LAYER            |\n   | ZORA | ARGO | SCOUT | SAGE   |\n   | Alias Resolver | Adapter      |\n   | Auth Health Check (G1)        |\n   +----+--------------------------+\n        |\n   +----v--------------------------+\n   |    TELEMETRY + STORAGE        |\n   | SQLite | OTel | LangSmith    |\n   | DocOps Packs | Canary Auto   |\n   +-------------------------------+\n\n   +-------------------------------+\n   |     AUTOMATION LAYER          |\n   | Daily: Auth->Cost->Hygiene   |\n   |   ->Canary->Phase E/F Auto   |\n   +-------------------------------+";
+
+  var flow = "Task Arrives (Telegram/CLI)\n      |\n  Mode Manager: superthink?\n  --Yes--> Superthink Pipeline\n      | No\n  classify_task() -> TaskClass\n      |\n  category_policy() (13x12)\n      |\n  Council Graph (2-3 rounds)\n      |\n  QPT: experiment? -> arm (SHA-256)\n      | No -> active prompt\n      |\n  Execute via Adapter\n      |\n  Record telemetry\n      |\n  UFSH: 9 loops\n  --breach--> signal -> fix?\n  --clean---> log -> continue\n      |\n  Canary records (X/14)";
+
+  return h("div", { style: { display: "flex", flexDirection: "column", gap: 14 } },
+    h(Card, null, h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "System Architecture"), h("pre", null, arch)),
+    h(Card, null, h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "Data Flow"), h("pre", null, flow))
+  );
+}
+
+/* ââ Story Tab ââ */
+
+function StoryTab() {
+  var ref = useState(0), pg = ref[0], setPg = ref[1];
+  var s = storyPages[pg];
+
+  return h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
+    h(Card, null,
+      h("div", { style: { textAlign: "center", marginBottom: 4 } },
+        h("span", { style: { fontSize: "0.65rem", color: "#64748b" } }, (pg + 1) + " / " + storyPages.length)
+      ),
+      h("div", { style: { fontSize: "1rem", fontWeight: 700, color: "#60a5fa", textAlign: "center", marginBottom: 12 } }, s.t),
+      h("div", { style: { fontSize: "0.82rem", color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-line" } }, s.b)
+    ),
+    h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+      h("button", { className: "nbtn", disabled: pg === 0, onClick: function() { setPg(pg - 1); } }, "\u2190"),
+      h("div", { style: { display: "flex", gap: 5 } },
+        storyPages.map(function(_, i) { return h("button", { key: i, className: "dot " + (i === pg ? "on" : "off"), onClick: function() { setPg(i); } }); })
+      ),
+      h("button", { className: "nbtn", disabled: pg === storyPages.length - 1, onClick: function() { setPg(pg + 1); } }, "\u2192")
+    )
+  );
+}
+
+/* ââ Log Tab ââ */
+
+function LogTab() {
+  return h("div", null,
+    log.map(function(e, i) {
+      return h("div", { key: i, style: { display: "flex", gap: 6, padding: "7px 0", borderBottom: "1px solid #1e293b" } },
+        h("div", { style: { fontSize: "0.55rem", color: "#64748b", width: 60, flexShrink: 0 } }, e.d),
+        h("div", { style: { fontSize: "0.55rem", color: "#60a5fa", width: 55, flexShrink: 0, fontWeight: 600 } }, e.w),
+        h("div", { style: { fontSize: "0.65rem", color: "#cbd5e1" } }, e.e)
+      );
+    })
+  );
+}
+
+/* ââ Decisions Tab ââ */
+
+function DecTab() {
+  return h("div", { style: { display: "flex", flexDirection: "column", gap: 7 } },
+    decisions.map(function(d) {
+      return h(Card, { key: d.id, style: { padding: 10 } },
+        h("div", { style: { display: "flex", gap: 8, alignItems: "flex-start" } },
+          h("span", { style: { fontSize: "0.65rem", fontFamily: "monospace", color: "#60a5fa", width: 26, flexShrink: 0 } }, d.id),
+          h("div", null,
+            h("div", { style: { fontSize: "0.75rem", color: "#e2e8f0" } }, d.w),
+            h("div", { style: { fontSize: "0.6rem", color: "#64748b", marginTop: 2 } }, d.d)
+          )
+        )
+      );
+    })
+  );
+}
+
+/* ââ App ââ */
+
+var TABS = [
+  { id: "ov", label: "Overview", icon: "\ud83d\udcca" },
+  { id: "gaps", label: "Gaps", icon: "\u26a0\ufe0f" },
+  { id: "arch", label: "Arch", icon: "\ud83c\udfd7" },
+  { id: "story", label: "Story", icon: "\ud83d\udcd6" },
+  { id: "log", label: "Log", icon: "\ud83d\udccb" },
+  { id: "dec", label: "Decisions", icon: "\ud83d\udd11" },
+];
+
+function App() {
+  var ref = useState("ov"), tab = ref[0], setTab = ref[1];
+  return h("div", { style: { minHeight: "100vh", padding: 12, paddingBottom: 40 } },
+    h("div", { style: { maxWidth: 600, margin: "0 auto" } },
+      h("h1", { style: { fontSize: "1.2rem", fontWeight: 700, color: "white", marginBottom: 2 } }, "OpenClaw Mission Control"),
+      h("p", { style: { fontSize: "0.7rem", color: "#94a3b8", marginBottom: 12 } }, "Build status \u2022 Architecture \u2022 Gaps \u2022 Story"),
+      h(Tabs, { tabs: TABS, active: tab, onChange: setTab }),
+      tab === "ov" && h(OverviewTab),
+      tab === "gaps" && h(GapsTab),
+      tab === "arch" && h(ArchTab),
+      tab === "story" && h(StoryTab),
+      tab === "log" && h(LogTab),
+      tab === "dec" && h(DecTab)
+    )
+  );
+}
+
+ReactDOM.render(h(App), document.getElementById("root"));
+</script>
+</body>
+</html>
