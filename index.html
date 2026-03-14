@@ -23,6 +23,7 @@
   .badge-critical { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
   .badge-important { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
   .badge-minor { background: rgba(107,114,128,0.2); color: #9ca3af; border: 1px solid rgba(107,114,128,0.3); }
+  .badge-resolved { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
   .progress-track { background: #334155; border-radius: 999px; height: 7px; overflow: hidden; width: 100%; }
   .progress-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
   .tab-bar {
@@ -43,14 +44,6 @@
   }
   .filter-btn.active { background: #2563eb; color: white; }
   .filter-btn:not(.active) { background: #1e293b; color: #94a3b8; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; border: none; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
-  .dot.on { background: #3b82f6; }
-  .dot.off { background: #475569; }
-  .nbtn {
-    padding: 8px 14px; border-radius: 8px; font-size: 0.78rem; background: #1e293b;
-    color: #cbd5e1; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  }
-  .nbtn:disabled { opacity: 0.3; cursor: default; }
   pre { font-size: 0.58rem; line-height: 1.55; overflow-x: auto; -webkit-overflow-scrolling: touch; color: #cbd5e1; }
   @media (max-width: 480px) {
     pre { font-size: 0.5rem; }
@@ -77,15 +70,16 @@
   }
   .login-btn:active { background: #1d4ed8; }
   .login-err { color: #f87171; font-size: 0.75rem; margin-top: 10px; }
+  .updated { font-size: 0.6rem; color: #64748b; margin-bottom: 12px; }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script>
-const { useState, useEffect } = React;
-const h = React.createElement;
+var h = React.createElement;
+var useState = React.useState;
 
-/* ── Auth Gate ── */
+/* -- Auth Gate -- */
 
 var PASS_HASH = "c29277f55fb31aeb8d4026132e53513a1fb755e5d9c13bf21405b72b9570373f";
 
@@ -137,119 +131,94 @@ function LoginScreen({ onAuth }) {
   );
 }
 
-/* ── Data ── */
+/* -- Data (updated 2026-03-14) -- */
 
-const phases = [
-  { name: "LangGraph Migration (v4.0)", status: "done", pct: 95 },
-  { name: "Phase A: Category Policy", status: "done", pct: 100 },
-  { name: "Phase B: Prompt Experiments", status: "done", pct: 100 },
-  { name: "Phase C: Visualization", status: "done", pct: 90 },
-  { name: "Phase D: Superthink", status: "done", pct: 100 },
-  { name: "Phase E: Integration", status: "live", pct: 85 },
-  { name: "Phase F: Promotion", status: "partial", pct: 40 },
-  { name: "Governance (\u00a716)", status: "partial", pct: 65 },
-  { name: "DocOps/Memory (\u00a717)", status: "partial", pct: 60 },
+var phases = [
+  { name: "Phase 0: Foundation + Life Context", status: "done", pct: 100 },
+  { name: "Phase 1: Pipeline Graph", status: "done", pct: 100 },
+  { name: "Phase 2: Council Graph", status: "done", pct: 100 },
+  { name: "Phase 3: Shadow Comparison", status: "done", pct: 100 },
+  { name: "Phase 4: Live LLM Council", status: "done", pct: 100 },
+  { name: "Phase 5: Full Cutover", status: "live", pct: 80 },
 ];
 
-const gateData = [
-  { name: "Pipeline", current: 7, target: 14 },
-  { name: "Council", current: 6, target: 14 },
+var agents = [
+  { name: "Zora (main)", model: "Sonnet 4.5", role: "Executor", status: "live" },
+  { name: "Argo (architect)", model: "Opus 4.6", role: "Strategist / Discriminator", status: "live" },
+  { name: "Sage (research)", model: "Haiku 4.5", role: "Researcher", status: "live" },
+  { name: "Scout", model: "\u2014", role: "DELETED Phase 0 (Mar 8)", status: "done" },
 ];
 
-const testHistory = [
+var canaryData = [
+  { name: "Pipeline", runs: 256, consecutive: 89, breaches: 50 },
+  { name: "Council", runs: 31, consecutive: 31, breaches: 0 },
+];
+
+var testHistory = [
   { label: "A", v: 195 }, { label: "B", v: 208 }, { label: "C", v: 212 },
-  { label: "D", v: 222 }, { label: "D.1", v: 223 }, { label: "Hard", v: 237 },
-  { label: "E", v: 241 }, { label: "Alias", v: 255 }, { label: "Doc", v: 262 },
-  { label: "G1", v: 269 },
+  { label: "D", v: 222 }, { label: "Hard", v: 237 }, { label: "E", v: 241 },
+  { label: "Ph0", v: 269 }, { label: "Ph1", v: 380 }, { label: "Ph2-3", v: 439 },
+  { label: "Ph4", v: 551 }, { label: "Now", v: 543 },
 ];
 
-const flags = [
-  { f: "CATEGORY_POLICY", v: true }, { f: "PROMPT_EXPERIMENTS", v: true },
-  { f: "VIS_DASHBOARDS", v: true }, { f: "PROMPT_AUTO_PROMOTE", v: true },
-  { f: "SUPERTHINK", v: true }, { f: "MODE_MANAGER", v: true },
-  { f: "SUPERTHINK_BASELINE_EXCL", v: true }, { f: "SUPERTHINK_INTAKE", v: false },
-  { f: "UFSH_APPLY_LOW_RISK", v: false },
+var flags = [
+  { f: "COUNCIL_GRAPH", v: true }, { f: "PIPELINE_GRAPH", v: true },
+  { f: "REAL_EXECUTION", v: true }, { f: "COUNCIL_LIVE_LLM", v: true },
+  { f: "LANGSMITH_TRACING", v: true }, { f: "LANGSMITH_METRICS", v: true },
+  { f: "UFSH_CORE", v: false }, { f: "QPT_CORE", v: false },
+  { f: "CATEGORY_POLICY", v: false }, { f: "SUPERTHINK", v: false },
+  { f: "MODE_MANAGER", v: false }, { f: "UFSH_APPLY_LOW_RISK", v: false },
 ];
 
-const gaps = [
-  { id: 1, sev: "done", title: "OAuth expiry detection", desc: "RESOLVED \u2014 auth-health-check CLI + daily maint + alert artifacts. 269 tests.", src: "WB-3" },
-  { id: 2, sev: "critical", title: "Live superthink session", desc: "Shadow run done. Phase F requires one live-mode session.", src: "Phase F" },
-  { id: 3, sev: "critical", title: "Prompt auto-promoted", desc: "Experiment accumulating. Not yet triggered.", src: "Phase F" },
-  { id: 4, sev: "important", title: "Conversation quality metrics", desc: "6 metrics defined in \u00a716.5. None collected.", src: "\u00a716.5" },
-  { id: 5, sev: "important", title: "Agent tool permissions", desc: "Documented in KB, not enforced at runtime.", src: "WB-4" },
-  { id: 6, sev: "important", title: "Handoff rework emitters", desc: "Aggregator built, no code emits events.", src: "\u00a717.4" },
-  { id: 7, sev: "important", title: "Metabase SQL templates", desc: "Promised as alt to Grafana. Never built.", src: "\u00a79" },
-  { id: 8, sev: "important", title: "Sigma ambiguity", desc: "Spec says \u03c3=0.20, table implies 0.10. Code uses 0.20.", src: "Phase B" },
-  { id: 9, sev: "important", title: "Backward compat docs", desc: "Legacy run-state paths maintained but undocumented.", src: "WB-5" },
-  { id: 10, sev: "important", title: "Dashboard walkthrough", desc: "Detect\u2192inspect\u2192act\u2192verify workflow not formally walked.", src: "Phase E" },
-  { id: 11, sev: "minor", title: "Weekly KB archival", desc: "~80 historical docs. Archival specified but never scheduled.", src: "\u00a717.5" },
-  { id: 12, sev: "minor", title: "Architect sign-off", desc: "Dual-architect merge happened, no formal approval artifact.", src: "Gov" },
+var gaps = [
+  { id: 1, sev: "important", title: "Schema migration incomplete", desc: "26 events still using old event_type field. Count increasing (was 15).", src: "test_hunt2" },
+  { id: 2, sev: "important", title: "2 test failures", desc: "test_d2_duplicate_detection_warns_recent + test_real_event_log_no_remaining_event_type.", src: "Daily tests" },
+  { id: 3, sev: "important", title: "Phase 5 cutover pending", desc: "Phase 5 ready state is GO_CONDITIONAL. Awaiting Steven authorization.", src: "Migration" },
+  { id: 4, sev: "minor", title: "UFSH loops disabled in canary", desc: "Core UFSH runs in canary ticks but feature flags off in canary config.", src: "Canary config" },
+  { id: 5, sev: "minor", title: "QPT/Experiments not active", desc: "QPT_CORE and experiment flags off. Waiting for Phase 5 completion.", src: "Canary config" },
+  { id: 6, sev: "resolved", title: "OAuth expiry detection", desc: "Resolved \u2014 auth-health-check CLI + daily maintenance.", src: "Phase 0" },
+  { id: 7, sev: "resolved", title: "Pipeline canary gate", desc: "Cleared \u2014 256 runs, 89 consecutive successes.", src: "Phase 5" },
+  { id: 8, sev: "resolved", title: "Council canary gate", desc: "Cleared \u2014 31 runs, 14-day window passed.", src: "Phase 5" },
+  { id: 9, sev: "resolved", title: "Scout removal", desc: "Resolved \u2014 deleted Phase 0 (Mar 8). Tool policy denied filesystem access.", src: "Phase 0" },
 ];
 
-const decisions = [
-  { id: "D1", d: "Feb 28", w: "Sigma default 0.10 for experiment sizing" },
+var decisions = [
   { id: "D2", d: "Feb 28", w: "Claude plan chosen as primary (9.3 vs 8.0)" },
   { id: "D3", d: "Feb 28", w: "Canary gate: 14 runs OR 14 days" },
-  { id: "D4", d: "Mar 1", w: "Scout as default superthink reviewer" },
-  { id: "D5", d: "Mar 1", w: "Token budget 450K (evidence run)" },
   { id: "D7", d: "Mar 1", w: "Hourly canary with synthetic probe" },
-  { id: "D9", d: "Mar 1", w: "Alias resolver instead of mass rename" },
   { id: "D10", d: "Mar 1", w: "ANALYZE/PROPOSE/IMPLEMENT/APPLY states" },
-  { id: "D11", d: "Mar 1", w: "Claude = review, Codex = implementation" },
-  { id: "D12", d: "Mar 1", w: "3 canonical docs only" },
-  { id: "D16", d: "Mar 2", w: "Phase F: auto-promote + baseline exclusion on" },
-  { id: "D17", d: "Mar 2", w: "Probe-bin unavail shouldn't degrade canary" },
-  { id: "D18", d: "Mar 2", w: "Low-risk apply auto-gated by canary re-clear" },
-  { id: "D21", d: "Mar 2", w: "Claude checklist confirmed, KB synced" },
-  { id: "D22", d: "Mar 2", w: "15 gaps catalogued, Codex synced docs" },
+  { id: "DM7", d: "Mar 7", w: "File-based coordination (replaced sessions_send)" },
+  { id: "DM8", d: "Mar 8", w: "Scout deprecated and deleted" },
+  { id: "DM9", d: "Mar 8", w: "Argo promoted to Opus 4.6 (Round Table Discriminator)" },
+  { id: "DM10", d: "Mar 8", w: "DFP: deterministic-first, 7 tiers, nothing ships unmeasured" },
+  { id: "DM11", d: "Mar 8", w: "Round Table: 4-stage adversarial review for all proposals" },
+  { id: "DM12", d: "Mar 9", w: "Phase 4 live LLM council via Claude Code CLI" },
+  { id: "DM13", d: "Mar 9", w: "v5.2 migration plan: 32 Phase 0 tasks, life context integration" },
+  { id: "DM14", d: "Mar 9", w: "Deal Hunter Chrome extension: anti-detection, FastAPI backend" },
+  { id: "DM15", d: "Mar 14", w: "Phase 5 GO_CONDITIONAL \u2014 awaiting Steven authorization" },
 ];
 
-const log = [
-  { d: "Feb 28 AM", w: "Steven+GPT", e: "Started project. Migration plan v0.1\u2192v4.0." },
-  { d: "Feb 28 AM", w: "Claude", e: "Adversarial audit of plans. Found 11 issues." },
-  { d: "Feb 28 PM", w: "Steven", e: "Dual-architect challenge: Claude vs GPT." },
-  { d: "Feb 28 PM", w: "Both", e: "Claude 9.3/10, GPT 8.0/10. GPT recommended Claude\u2019s." },
-  { d: "Feb 28 PM", w: "Claude", e: "Merged plans into v3.0 spec. 1,480 lines." },
-  { d: "Feb 28 Eve", w: "Codex", e: "Built Phases 0\u20137 + Phases A\u2013D enhancements." },
-  { d: "Feb 28 Late", w: "Claude", e: "Audited all phases. 9 corrections found." },
-  { d: "Mar 1 AM", w: "Codex", e: "Cutover hardening patches applied." },
-  { d: "Mar 1 AM", w: "Steven", e: "First superthink evidence session. 407K tokens." },
-  { d: "Mar 1 PM", w: "Codex", e: "Hourly canary automation + synthetic probe." },
-  { d: "Mar 1 PM", w: "Claude", e: "Agent ID alias resolver implemented." },
-  { d: "Mar 1 PM", w: "Claude", e: "Zora conversation quality analysis. 7 metrics." },
-  { d: "Mar 1 Eve", w: "Steven", e: "Mode-state protocol established." },
-  { d: "Mar 1 Eve", w: "Claude", e: "Doc governance audit. Scored 5.4/10." },
-  { d: "Mar 1 Late", w: "Codex", e: "All doc governance findings fixed." },
-  { d: "Mar 2 AM", w: "Codex", e: "DocOps tooling: context-packs + telemetry. +873 lines." },
-  { d: "Mar 2 AM", w: "Claude", e: "Verified DocOps against 4 review findings." },
-  { d: "Mar 2 AM", w: "Steven", e: "Pipeline canary 4/14\u219214/14. Gate cleared!" },
-  { d: "Mar 2 AM", w: "Codex", e: "Phase F flags on. Probe-bin fix. Autopilot." },
-  { d: "Mar 2 PM", w: "Codex", e: "Dual-workflow canary. Council auto-init." },
-  { d: "Mar 2 PM", w: "Claude", e: "Project checklist: 88% complete." },
-  { d: "Mar 2 Eve", w: "Claude", e: "Deep audit 30+ docs. 15 gaps found." },
-  { d: "Mar 2 Eve", w: "Codex", e: "KB synced: D22, G1\u2013G12, constraints." },
-  { d: "Mar 2 Late", w: "Claude", e: "G1 implemented: auth health check. 269 tests." },
+var log = [
+  { d: "Feb 28", w: "Steven+GPT", e: "Project started. Migration plan v0.1 \u2192 v4.0. Dual-architect challenge." },
+  { d: "Mar 1", w: "Claude+Codex", e: "Phases A\u2013D built. Canary automation. Superthink evidence session (407K tokens)." },
+  { d: "Mar 2", w: "All", e: "Pipeline canary 14/14 cleared. DocOps tooling. 15 gaps catalogued. 269 tests." },
+  { d: "Mar 7", w: "System", e: "File-based coordination replaces sessions_send. Global fallback chain updated." },
+  { d: "Mar 8", w: "System", e: "Phase 0 complete (32 tasks). Scout deleted. Argo \u2192 Opus 4.6. DFP established." },
+  { d: "Mar 9", w: "System", e: "Phase 4 live LLM council enabled. 551 tests, 0 failures. v5.2 migration plan." },
+  { d: "Mar 9", w: "Steven", e: "Deal Hunter Chrome extension development begins." },
+  { d: "Mar 10-12", w: "System", e: "Daily canary runs accumulating. Sage research sweeps running. Pipeline stable." },
+  { d: "Mar 13", w: "System", e: "Schema migration regression: event_type count increased 15 \u2192 26. 2 test failures." },
+  { d: "Mar 14", w: "System", e: "Phase 5 ready state: GO_CONDITIONAL. 256 pipeline runs, 89 consecutive successes." },
 ];
 
-const storyPages = [
-  { t: "Once Upon a Time\u2026", b: "Steven had a problem. He was running a small software company with four AI helpers \u2014 think of them like four employees who each had a special job. Zora was the manager who talked to Steven every day. Argo was the careful reviewer who double-checked everyone\u2019s work. Scout watched the numbers. And Sage did research.\n\nBut here\u2019s the thing: Steven was the one connecting all of them. Every day, he\u2019d pass messages back and forth, make sure everyone was on the same page, and keep track of what was done. It was like being a switchboard operator in the 1950s \u2014 except the calls never stopped." },
-  { t: "The Big Idea", b: "\u201CWhat if,\u201D Steven thought, \u201CI could build a system that connects them automatically?\u201D\n\nSo he brought in two architects \u2014 Claude (that\u2019s me!) and GPT (the other AI). He gave us each the same challenge: design a plan to automate everything.\n\nIt was like asking two contractors to each draw blueprints for the same house, without talking to each other. Then Steven would pick the best parts from both." },
-  { t: "Two Plans Become One", b: "Claude\u2019s plan was more thorough \u2014 like a blueprint that included every electrical outlet and doorknob. GPT\u2019s plan had some clever ideas that Claude missed, like a special \u201Cdeep thinking\u201D mode for really hard problems.\n\nGPT actually recommended using Claude\u2019s plan as the base (very sporting of him). So we merged them together \u2014 Claude\u2019s structure with GPT\u2019s best additions. The result was a 1,500-line master plan." },
-  { t: "Building It", b: "Then came the building. GPT (now called \u201CCodex\u201D in builder mode) did the actual construction \u2014 writing the code, running the tests, fixing the bugs. Claude\u2019s job was quality control \u2014 reviewing every piece before it went live.\n\nThey built it in phases, like building a house:\n\n\u2022 First, the foundation \u2014 making sure tasks go to the right AI\n\u2022 Then, the wiring \u2014 automatic A/B testing of approaches\n\u2022 Next, the windows \u2014 dashboards to see what\u2019s happening\n\u2022 Finally, the \u201Csuper brain\u201D mode \u2014 for really tough problems" },
-  { t: "The Testing Marathon", b: "Before turning anything on, they had to prove it was safe. Imagine testing a new bridge \u2014 you don\u2019t just open it to traffic. You drive one truck across, then two, then ten.\n\nThat\u2019s what the \u201Ccanary\u201D system does. It runs the new system alongside the old one, over and over. If anything goes wrong, it stops automatically. Steven set it to require 14 perfect runs in a row.\n\nThe first time it hit 14/14, a small glitch reset the counter. They fixed the glitch and started again. That\u2019s exactly what the safety system is for." },
-  { t: "Where We Are Now", b: "The construction is about 88% done. Everything is built and running. The testing machine hums along automatically.\n\nWhat\u2019s left is like the final inspection before you move into a new house:\n\n\u2022 Watch the system promote a change on its own for the first time\n\u2022 Run \u201Csuper brain\u201D mode for real (not just practice)\n\u2022 Make sure the AI helpers\u2019 conversations aren\u2019t awkward\n\nThe house is built. We\u2019re waiting for the final walk-through." },
-  { t: "The Numbers", b: "Some numbers that tell the story:\n\n\u2022 269 automated tests \u2014 all passing\n\u2022 22 major decisions documented\n\u2022 13 lessons learned\n\u2022 9 corrections caught and fixed\n\u2022 4 AI helpers, now mostly self-coordinating\n\u2022 3 documents that are the \u201Csource of truth\u201D\n\u2022 2 architects who merged their ideas\n\u2022 1 system learning to run itself\n\nAll in about 3 days." },
-];
-
-/* ── Tiny SVG Bar Chart ── */
+/* -- Tiny SVG Bar Chart -- */
 
 function BarChart({ data, width, height }) {
-  const maxV = Math.max(...data.map(function(d) { return d.v; }));
-  const barW = Math.floor((width - 20) / data.length) - 4;
-  const chartH = height - 30;
+  var maxV = Math.max.apply(null, data.map(function(d) { return d.v; }));
+  var barW = Math.floor((width - 20) / data.length) - 4;
+  var chartH = height - 30;
 
   return h("svg", { width: "100%", viewBox: "0 0 " + width + " " + height, style: { display: "block" } },
-    // bars
     data.map(function(d, i) {
       var bh = (d.v / (maxV * 1.08)) * chartH;
       var x = 20 + i * (barW + 4);
@@ -263,7 +232,7 @@ function BarChart({ data, width, height }) {
   );
 }
 
-/* ── Shared Components ── */
+/* -- Shared Components -- */
 
 function Badge({ type }) {
   return h("span", { className: "badge badge-" + type }, type);
@@ -292,24 +261,24 @@ function Tabs({ tabs, active, onChange }) {
   );
 }
 
-/* ── Overview Tab ── */
+/* -- Overview Tab -- */
 
 function OverviewTab() {
   var pct = Math.round(phases.reduce(function(s, p) { return s + p.pct; }, 0) / phases.length);
-  var crit = gaps.filter(function(g) { return g.sev === "critical"; }).length;
-  var imp = gaps.filter(function(g) { return g.sev === "important"; }).length;
+  var activeGaps = gaps.filter(function(g) { return g.sev !== "resolved"; });
+  var imp = activeGaps.filter(function(g) { return g.sev === "important"; }).length;
 
   return h("div", { style: { display: "flex", flexDirection: "column", gap: 14 } },
     // stats
     h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
-      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#60a5fa" } }, pct + "%"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Overall")),
-      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#4ade80" } }, "269"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Tests")),
-      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#f87171" } }, crit), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Critical")),
-      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#fbbf24" } }, imp), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Important"))
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#60a5fa" } }, pct + "%"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Migration")),
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#4ade80" } }, "543"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Tests (2 fail)")),
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#fbbf24" } }, imp), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Active Issues")),
+      h(Card, null, h("div", { style: { fontSize: "1.6rem", fontWeight: 700, color: "#4ade80" } }, "3"), h("div", { style: { fontSize: "0.65rem", color: "#94a3b8", marginTop: 2 } }, "Agents Live"))
     ),
     // phases
     h(Card, null,
-      h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "Phase Completion"),
+      h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "LangGraph Migration (v5.2)"),
       h("div", { style: { display: "flex", flexDirection: "column", gap: 8 } },
         phases.map(function(p) {
           return h("div", { key: p.name },
@@ -317,7 +286,7 @@ function OverviewTab() {
               h("span", { style: { fontSize: "0.65rem", color: "#cbd5e1", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 6 } }, p.name),
               h("div", { style: { display: "flex", alignItems: "center", gap: 5 } },
                 h(Badge, { type: p.status }),
-                h("span", { style: { fontSize: "0.65rem", color: "#94a3b8", width: 26, textAlign: "right" } }, p.pct + "%")
+                h("span", { style: { fontSize: "0.65rem", color: "#94a3b8", width: 32, textAlign: "right" } }, p.pct + "%")
               )
             ),
             h(PBar, { value: p.pct, color: p.pct === 100 ? "#22c55e" : p.pct >= 80 ? "#60a5fa" : "#f59e0b" })
@@ -325,21 +294,39 @@ function OverviewTab() {
         })
       )
     ),
-    // gates + flags
+    // agents
+    h(Card, null,
+      h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Agent Roster"),
+      h("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
+        agents.map(function(a) {
+          return h("div", { key: a.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+            h("div", null,
+              h("span", { style: { fontSize: "0.7rem", color: "#e2e8f0", fontWeight: 600 } }, a.name),
+              h("span", { style: { fontSize: "0.6rem", color: "#94a3b8", marginLeft: 6 } }, a.model)
+            ),
+            h("div", { style: { display: "flex", alignItems: "center", gap: 6 } },
+              h("span", { style: { fontSize: "0.58rem", color: "#94a3b8" } }, a.role),
+              h(Badge, { type: a.status })
+            )
+          );
+        })
+      )
+    ),
+    // canary + flags
     h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
       h(Card, null,
-        h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Canary Gates"),
-        gateData.map(function(g) {
-          return h("div", { key: g.name, style: { marginBottom: 8 } },
-            h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.65rem", color: "#94a3b8", marginBottom: 3 } },
-              h("span", null, g.name), h("span", null, g.current + "/" + g.target)
-            ),
-            h(PBar, { value: g.current, max: g.target })
+        h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Canary Status"),
+        canaryData.map(function(c) {
+          return h("div", { key: c.name, style: { marginBottom: 8 } },
+            h("div", { style: { fontSize: "0.7rem", fontWeight: 600, color: "#e2e8f0", marginBottom: 2 } }, c.name),
+            h("div", { style: { fontSize: "0.6rem", color: "#94a3b8" } }, c.runs + " runs total"),
+            h("div", { style: { fontSize: "0.6rem", color: "#4ade80" } }, c.consecutive + " consecutive OK"),
+            c.breaches > 0 ? h("div", { style: { fontSize: "0.6rem", color: "#fbbf24" } }, c.breaches + " breaches") : null
           );
         })
       ),
       h(Card, null,
-        h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Flags"),
+        h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Feature Flags"),
         h("div", { style: { display: "flex", flexDirection: "column", gap: 4 } },
           flags.map(function(f) {
             return h("div", { key: f.f, style: { display: "flex", justifyContent: "space-between" } },
@@ -353,17 +340,17 @@ function OverviewTab() {
     // chart
     h(Card, null,
       h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 8 } }, "Test Growth"),
-      h(BarChart, { data: testHistory, width: 360, height: 160 })
+      h(BarChart, { data: testHistory, width: 400, height: 160 })
     )
   );
 }
 
-/* ── Gaps Tab ── */
+/* -- Gaps Tab -- */
 
 function GapsTab() {
   var ref = useState("all"), filter = ref[0], setFilter = ref[1];
   var filtered = filter === "all" ? gaps : gaps.filter(function(g) { return g.sev === filter; });
-  var sevs = ["all", "done", "critical", "important", "minor"];
+  var sevs = ["all", "important", "minor", "resolved"];
 
   return h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
     h("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } },
@@ -385,65 +372,41 @@ function GapsTab() {
   );
 }
 
-/* ── Architecture Tab ── */
+/* -- Architecture Tab -- */
 
 function ArchTab() {
-  var arch = "            STEVEN (Operator)\n          Telegram / Terminal CLI\n                   |\n        +----------+----------+\n        |                     |\n   +----v-----+        +-----v------+\n   |   ZORA   |        | SUPERTHINK |\n   |  Sonnet  |        |   Opus     |\n   +----+-----+        +-----+------+\n        |                     |\n   +----v---------------------v----+\n   |       MODE MANAGER (Router)   |\n   +----+-------------------+------+\n        |                   |\n   +----v------+     +------v------+\n   |  NORMAL   |     | SUPERTHINK  |\n   |  PIPELINE |     |  PIPELINE   |\n   +----+------+     +------+------+\n        |                   |\n   +----v-------------------v------+\n   |     ORCHESTRATOR CORE         |\n   | Policy | Prompts | UFSH Loops |\n   | QPT Engine | Safety Controls  |\n   +----+--------------------------+\n        |\n   +----v--------------------------+\n   |        AGENT LAYER            |\n   | ZORA | ARGO | SCOUT | SAGE   |\n   | Alias Resolver | Adapter      |\n   | Auth Health Check (G1)        |\n   +----+--------------------------+\n        |\n   +----v--------------------------+\n   |    TELEMETRY + STORAGE        |\n   | SQLite | OTel | LangSmith    |\n   | DocOps Packs | Canary Auto   |\n   +-------------------------------+\n\n   +-------------------------------+\n   |     AUTOMATION LAYER          |\n   | Daily: Auth->Cost->Hygiene   |\n   |   ->Canary->Phase E/F Auto   |\n   +-------------------------------+";
+  var arch = "           STEVEN (Operator)\n         Telegram / Terminal CLI\n                  |\n       +----------+----------+\n       |                     |\n  +----v-----+        +-----v------+\n  |   ZORA   |        |   ARGO     |\n  | Sonnet   |        |  Opus 4.6  |\n  | Executor |        | Strategist |\n  +----+-----+        +-----+------+\n       |                     |\n  +----v---------------------v----+\n  |       ROUND TABLE (4-stage)   |\n  | Draft > Audit > Safety > Exec |\n  +----+--------------------------+\n       |\n  +----v--------------------------+\n  |     ORCHESTRATOR (LangGraph)  |\n  | Pipeline Graph | Council Graph|\n  | Live LLM via Claude Code CLI  |\n  | Checkpoint/Resume per round    |\n  +----+--------------------------+\n       |\n  +----v--------------------------+\n  |        AGENT LAYER            |\n  | ZORA | ARGO | SAGE            |\n  | (Scout DELETED Phase 0)       |\n  | File-based handoff + markers  |\n  +----+--------------------------+\n       |\n  +----v--------------------------+\n  |    TELEMETRY + STORAGE        |\n  | SQLite (7 tables) | LangSmith |\n  | ChromaDB (5 coll) | OTel      |\n  | Pydantic schemas enforced     |\n  +-------------------------------+\n\n  +-------------------------------+\n  |     AUTOMATION LAYER          |\n  | Daily: Auth > Research > Brief|\n  |   Canary (hourly, synthetic)  |\n  |   Round Table sweeps (2x/day) |\n  |   Weekly Argo review (Sun)    |\n  +-------------------------------+";
 
-  var flow = "Task Arrives (Telegram/CLI)\n      |\n  Mode Manager: superthink?\n  --Yes--> Superthink Pipeline\n      | No\n  classify_task() -> TaskClass\n      |\n  category_policy() (13x12)\n      |\n  Council Graph (2-3 rounds)\n      |\n  QPT: experiment? -> arm (SHA-256)\n      | No -> active prompt\n      |\n  Execute via Adapter\n      |\n  Record telemetry\n      |\n  UFSH: 9 loops\n  --breach--> signal -> fix?\n  --clean---> log -> continue\n      |\n  Canary records (X/14)";
+  var dfp = "DFP (Deterministic-First Protocol)\n\n  Tier 1: Deterministic Python (stdlib)\n  Tier 2: Python + libraries\n  Tier 3: Local LLM (Qwen 3.5 9B)\n  Tier 4: Local LLM + code execution\n  Tier 5: Haiku 4.5 (cheap)\n  Tier 6: Sonnet 4.5 (use sparingly)\n  Tier 7: Opus 4.6 (strategic only)\n\n  Rule: Tier N before Tier N+1.\n  Every output must have measurable\n  success criteria.";
 
   return h("div", { style: { display: "flex", flexDirection: "column", gap: 14 } },
     h(Card, null, h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "System Architecture"), h("pre", null, arch)),
-    h(Card, null, h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "Data Flow"), h("pre", null, flow))
+    h(Card, null, h("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: "#cbd5e1", marginBottom: 10 } }, "Cost Discipline"), h("pre", null, dfp))
   );
 }
 
-/* ── Story Tab ── */
-
-function StoryTab() {
-  var ref = useState(0), pg = ref[0], setPg = ref[1];
-  var s = storyPages[pg];
-
-  return h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
-    h(Card, null,
-      h("div", { style: { textAlign: "center", marginBottom: 4 } },
-        h("span", { style: { fontSize: "0.65rem", color: "#64748b" } }, (pg + 1) + " / " + storyPages.length)
-      ),
-      h("div", { style: { fontSize: "1rem", fontWeight: 700, color: "#60a5fa", textAlign: "center", marginBottom: 12 } }, s.t),
-      h("div", { style: { fontSize: "0.82rem", color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-line" } }, s.b)
-    ),
-    h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-      h("button", { className: "nbtn", disabled: pg === 0, onClick: function() { setPg(pg - 1); } }, "\u2190"),
-      h("div", { style: { display: "flex", gap: 5 } },
-        storyPages.map(function(_, i) { return h("button", { key: i, className: "dot " + (i === pg ? "on" : "off"), onClick: function() { setPg(i); } }); })
-      ),
-      h("button", { className: "nbtn", disabled: pg === storyPages.length - 1, onClick: function() { setPg(pg + 1); } }, "\u2192")
-    )
-  );
-}
-
-/* ── Log Tab ── */
+/* -- Log Tab -- */
 
 function LogTab() {
   return h("div", null,
     log.map(function(e, i) {
       return h("div", { key: i, style: { display: "flex", gap: 6, padding: "7px 0", borderBottom: "1px solid #1e293b" } },
-        h("div", { style: { fontSize: "0.55rem", color: "#64748b", width: 60, flexShrink: 0 } }, e.d),
-        h("div", { style: { fontSize: "0.55rem", color: "#60a5fa", width: 55, flexShrink: 0, fontWeight: 600 } }, e.w),
+        h("div", { style: { fontSize: "0.6rem", color: "#64748b", width: 60, flexShrink: 0 } }, e.d),
+        h("div", { style: { fontSize: "0.6rem", color: "#60a5fa", width: 60, flexShrink: 0, fontWeight: 600 } }, e.w),
         h("div", { style: { fontSize: "0.65rem", color: "#cbd5e1" } }, e.e)
       );
     })
   );
 }
 
-/* ── Decisions Tab ── */
+/* -- Decisions Tab -- */
 
 function DecTab() {
   return h("div", { style: { display: "flex", flexDirection: "column", gap: 7 } },
     decisions.map(function(d) {
       return h(Card, { key: d.id, style: { padding: 10 } },
         h("div", { style: { display: "flex", gap: 8, alignItems: "flex-start" } },
-          h("span", { style: { fontSize: "0.65rem", fontFamily: "monospace", color: "#60a5fa", width: 26, flexShrink: 0 } }, d.id),
+          h("span", { style: { fontSize: "0.65rem", fontFamily: "monospace", color: "#60a5fa", width: 36, flexShrink: 0 } }, d.id),
           h("div", null,
             h("div", { style: { fontSize: "0.75rem", color: "#e2e8f0" } }, d.w),
             h("div", { style: { fontSize: "0.6rem", color: "#64748b", marginTop: 2 } }, d.d)
@@ -454,13 +417,12 @@ function DecTab() {
   );
 }
 
-/* ── App ── */
+/* -- App -- */
 
 var TABS = [
   { id: "ov", label: "Overview", icon: "\ud83d\udcca" },
   { id: "gaps", label: "Gaps", icon: "\u26a0\ufe0f" },
   { id: "arch", label: "Arch", icon: "\ud83c\udfd7" },
-  { id: "story", label: "Story", icon: "\ud83d\udcd6" },
   { id: "log", label: "Log", icon: "\ud83d\udccb" },
   { id: "dec", label: "Decisions", icon: "\ud83d\udd11" },
 ];
@@ -470,12 +432,11 @@ function Dashboard() {
   return h("div", { style: { minHeight: "100vh", padding: 12, paddingBottom: 40 } },
     h("div", { style: { maxWidth: 600, margin: "0 auto" } },
       h("h1", { style: { fontSize: "1.2rem", fontWeight: 700, color: "white", marginBottom: 2 } }, "OpenClaw Mission Control"),
-      h("p", { style: { fontSize: "0.7rem", color: "#94a3b8", marginBottom: 12 } }, "Build status \u2022 Architecture \u2022 Gaps \u2022 Story"),
+      h("p", { className: "updated" }, "Updated Mar 14, 2026 \u2022 Phases 0\u20134 complete \u2022 Phase 5 GO_CONDITIONAL"),
       h(Tabs, { tabs: TABS, active: tab, onChange: setTab }),
       tab === "ov" && h(OverviewTab),
       tab === "gaps" && h(GapsTab),
       tab === "arch" && h(ArchTab),
-      tab === "story" && h(StoryTab),
       tab === "log" && h(LogTab),
       tab === "dec" && h(DecTab)
     )
